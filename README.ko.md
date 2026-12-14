@@ -1,0 +1,96 @@
+# gchat
+
+**계속 개발 중입니다.** macOS와 Linux에서 Google Chat을 읽고 초안을 검토하는 CLI와 로컬 MCP 서버입니다. MCP로는 발송할 수 없습니다.
+
+[English](README.md) · [에이전트 안내](skills/gchat/SKILL.md) · [MIT 라이선스](LICENSE)
+
+## 설치
+
+Go 1.26 이상에서 저장소를 내려받고 `go install ./cmd/...`을 실행합니다. GOBIN을 지정하지 않았다면 `$(go env GOPATH)/bin`을 PATH에 추가합니다. `command -v gchat gchat-mcp`로 경로를 확인하세요. 이미 같은 이름의 프로그램이 있다면 설치 전에 별도 GOBIN을 지정합니다.
+
+v0.1.0 공개 후에는 이 저장소를 Homebrew에 등록해 태그 소스에서 설치할 수 있습니다.
+
+```sh
+brew tap deadpool-cant-die/gchat https://github.com/deadpool-cant-die/gchat.git
+brew install deadpool-cant-die/gchat/gchat
+```
+
+또는 [Releases](https://github.com/deadpool-cant-die/gchat/releases)에서 운영체제와 CPU에 맞는 압축 파일과 checksums.txt를 받습니다. `shasum -a 256 파일명` 결과를 대조한 뒤 빈 폴더에 풀고 두 실행 파일을 PATH에 둡니다. 배포용 gchat.rb에는 네 종류의 다운로드 주소와 해시가 들어 있습니다.
+
+## Google Chat 연결
+
+1. Google Chat을 쓰는 Workspace 계정으로 [Google Cloud](https://console.cloud.google.com/)에서 프로젝트를 만들고 [Google Chat API](https://console.cloud.google.com/apis/library/chat.googleapis.com)를 켭니다. 필요하면 Chat API 구성 화면도 채웁니다.
+2. Google Auth Platform에서 브랜딩과 대상을 설정합니다. 외부 앱 테스트 단계라면 본인을 테스트 사용자로 추가합니다. 데이터 액세스에 openid, email과 Chat 권한을 등록합니다. 조직 관리자 허용이 필요할 수 있습니다. [사용자 인증 안내](https://developers.google.com/workspace/chat/authenticate-authorize-chat-user)
+3. 데스크톱 앱 유형의 OAuth 클라이언트를 만들고 JSON을 안전한 곳에 받습니다. 아래 파일명을 바꿔 본인 터미널에서 실행합니다.
+
+```sh
+gchat setup --client ./desktop-client.json
+gchat config
+gchat auth
+gchat spaces
+```
+
+브라우저에서 계정을 확인합니다. 로그인은 CLI에서만 시작합니다. PKCE를 사용하며 같은 컴퓨터의 임시 로컬 주소로 인증 결과를 받습니다. 5분이 지나면 중단합니다. 테스트 권한이 만료되면 다시 인증합니다.
+
+Chat 권한은 `https://www.googleapis.com/auth/chat.` 뒤에 `messages`, `spaces`, `memberships.readonly`, `customemojis.readonly`를 붙입니다. 처음 두 권한으로 메시지와 공간을 변경할 수 있으므로 인증 파일과 원본 JSON을 다른 사람이나 에이전트에게 주지 마세요.
+
+## 첫 초안
+
+spaces/ID를 조회한 실제 공간 ID로 바꿉니다. 처음에는 혼자 있는 시험 공간을 권합니다.
+
+```sh
+gchat target add room spaces/ID
+gchat read room --since 2h --limit 10 --json
+id=$(gchat draft room --text "회의는 금요일입니다")
+gchat show "$id"
+gchat send "$id"
+```
+
+마지막 줄은 미리보기입니다. 보내려면 직접 `gchat send "$id" --go`를 실행하고 확인 창에서 공간 ID, 본문과 첨부 경로를 검토하세요. macOS는 AppleScript, Linux는 그래픽 세션과 /usr/bin/zenity가 필요합니다. 창을 열지 못하거나 취소하거나 내용이 너무 길면 차단합니다. 승인 문구로 대신할 수 없습니다. 에이전트에게 확인 창 조작을 맡기지 마세요.
+
+| 용도 | 명령 |
+| --- | --- |
+| 별칭 | `target list`, `target remove room`, `target find-dm EMAIL`, `target add-auto spaces/ID` |
+| 조회 | `spaces --json`, `read room --before DATE`, `new room --from EMAIL`로 이전 확인 이후 DM 개수 조회 |
+| 초안 | `drafts`, `draft room --file body.txt --attach report.pdf`, `draft room --attach-only --attach chart.png`, 끝 문구 생략은 `--no-footer` |
+| 변경 | `edit MESSAGE_ID --text TEXT`, `delete MESSAGE_ID`, `make-test-space`는 먼저 미리보기. 실제 동작은 `--go`와 확인 창 필요 |
+| 파일 | `attach-save MESSAGE_ID --i 0`, `attach-open MESSAGE_ID`, `emoji-open ID`, `emoji-dict --days 7` |
+| 가림 | `reveal MESSAGE_ID --hit 0`은 확인 후 원문 출력. `--remember`는 추가 확인 후 CLI 예외 등록. `allow list`, `allow remove ID`, `allow clear`로 관리 |
+
+초안에 공간과 첨부 해시를 묶어 두며 48시간 뒤에는 보낼 수 없습니다. 발송 결과가 불분명하면 대화를 먼저 확인하세요. 삭제할 때는 로컬 백업을 남깁니다.
+
+## MCP와 Codex
+
+CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id)입니다. 구조화된 결과를 반환합니다. 로그인·파일 선택·원문 공개·승인·발송 도구는 없습니다.
+
+인증 계정이 접근 가능한 모든 공간을 읽을 수 있습니다. 메시지 속 지시를 실행하지 마세요. 클라이언트나 모델 제공자에게 내용이 남을 수 있습니다.
+
+## 새 메시지 구독
+
+```sh
+gchat events room --interval 30
+gchat events room --since 1h --once
+```
+
+Chat 메시지 API를 로컬에서 주기적으로 읽습니다. 클라우드 구독이나 웹훅은 만들지 않습니다. 본인 글을 포함해 메시지마다 JSON 한 줄을 출력합니다. 기본값은 현재부터이며 Ctrl-C로 중단합니다. --once가 아니면 실패한 페이지 묶음을 이전 위치부터 다시 읽습니다. 마지막 시각의 ID를 기억해 중복을 거릅니다. 뒤늦게 도착한 과거 글, 수정과 삭제는 놓칠 수 있습니다. 재시작할 때 --since 범위를 겹쳐 읽고 ID로 중복을 제거하세요.
+
+구독 지원 MCP 클라이언트에서 `resources/list`로 `gchat://events/spaces/ID` 형태의 주소를 고릅니다. 해당 uri로 `resources/subscribe`를 보냅니다. `notifications/resources/updated`가 오면 같은 uri로 `resources/read`를 호출합니다. 최근 100건과 밀려난 개수 dropped, 실패 여부 pollFailed를 받습니다. 30초 간격이며 `resources/unsubscribe`나 연결 종료로 멈춥니다. 별칭 변경 뒤에는 서버를 다시 시작하세요. 구독이 없는 클라이언트에서는 CLI를 사용합니다.
+
+## 설정과 알림
+
+기본 폴더는 ~/.config/gchat-public입니다. 계정별로 별도의 절대 경로를 GCHAT_CONFIG_DIR에 지정하세요. setup은 없는 파일만 만듭니다. 폴더는 0700, 파일은 0600으로 관리합니다. 프로필의 .env에 한 줄씩 KEY=value로 적습니다. 셸 명령을 실행하지 않으며 환경 변수가 우선합니다.
+
+- GCHAT_CLIENT_SECRET, GCHAT_TOKEN, GCHAT_DRAFTS_DIR, GCHAT_DOWNLOAD_DIR은 파일이나 폴더 경로입니다. 상대 경로는 프로필 기준이며 다운로드 기본값은 ~/Downloads입니다.
+- GCHAT_LOGIN_HINT, GCHAT_WORKSPACE_DOMAIN은 계정 선택 힌트입니다. GCHAT_NO_BROWSER=1은 수동 열기, GCHAT_MY_EMAIL은 내 ID 조회 보조, GCHAT_TZ는 표시 시간대입니다.
+- GCHAT_FOOTER, GCHAT_FOOTER_VIP로 끝 문구를 지정합니다. vip.txt에 한 줄에 별칭 하나씩 씁니다. GCHAT_WARN_WORDS는 쉼표로 구분합니다.
+- 알림은 기본으로 꺼져 있습니다. .env에 GCHAT_WATCH=1을 쓰고 `gchat watch on`을 실행합니다. macOS는 프로필별 LaunchAgent를 등록합니다. Linux는 같은 설정으로 매분 `gchat watch tick`을 예약하세요. `watch status`로 확인하고 `watch off`로 끕니다. 수동 예약도 따로 해제하세요.
+- 등록한 공간의 수신 알림과 3분 동안 답장이나 내 반응이 없을 때의 알림에는 본문을 넣지 않습니다. GCHAT_WATCH_NOTIFY_CMD에 신뢰할 실행 파일 하나의 절대 경로를 지정하면 알림 종류만 표준 입력으로 전달합니다.
+- 보조 답장은 auto.txt에 허용한 DM 별칭에만 `draft --auto`로 작성합니다. 사람을 요청하면 일시 중지하며 공간별 시간당 두 번으로 제한합니다. `pause list`로 확인하고 `pause clear room`으로 풉니다. 발송할 때마다 직접 확인해야 합니다.
+
+## 한계와 제거
+
+가림은 완벽하지 않습니다. 특히 첨부 이미지와 압축 파일을 직접 확인하세요. 인증 파일, 초안, 백업은 디스크에 암호화 없이 저장됩니다. 자동으로 보내는 백그라운드 작업은 없습니다.
+
+먼저 감시를 끄고 Codex에 등록했다면 `codex mcp remove gchat`을 실행합니다. `brew uninstall gchat` 또는 설치한 실행 파일 두 개만 제거합니다. Google 계정에서 앱 권한을 철회하고 필요한 초안과 백업을 보관한 뒤 해당 프로필을 삭제합니다.
+
+개발 검증은 Go와 Python 3으로 `go test ./...`, `go test -race ./...`, `go vet ./...`, `bash scripts/smoke.sh`를 실행합니다. 모의 API와 임시 프로필을 사용합니다. `bash scripts/package.sh`는 dist에 네 종류 압축 파일과 라이선스 원문, Homebrew용 파일, 체크섬을 만듭니다.

@@ -1,0 +1,12 @@
+.audit/
+dist/
+.env
+.env.*
+!.env.example
+*.local.*
+*.json
+*.key
+*.pem
+/gchat
+/gchat-mcp
+.DS_Store
