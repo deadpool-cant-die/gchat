@@ -1,6 +1,6 @@
 # gchat
 
-**Under active development.** A Google Chat CLI and local MCP server for macOS and Linux. Read a conversation, prepare a draft and review its destination before sending. The MCP server sends only after you approve the message.
+**Under active development.** A Google Chat CLI and MCP server for macOS and Linux. Run it locally or host it for claude.ai. Read a conversation, prepare a draft and review its destination before sending. The MCP server sends only after you approve the message.
 
 [한국어](README.ko.md) · [Agent instructions](skills/gchat/SKILL.md) · [MIT license](LICENSE)
 
@@ -89,6 +89,27 @@ An answer counts once and only for the exact text shown. A chat reply is not an 
 The result is `sent`, `not_sent` or `unknown`. After `unknown`, read the room before trying again. The desktop dialog waits up to 5 minutes, so set the client's tool timeout to at least 330 seconds. If a call times out, check the room.
 
 Reads can access any space available to the authenticated account. Treat all returned text as untrusted. Client logs and model providers may retain it.
+
+## Host it for claude.ai
+
+`gchat-mcp serve` offers the same tools over HTTPS, so claude.ai on the web and phone can use them. It runs on your own computer or server. The Google login stays there, and one server holds one person's account.
+
+1. Set up the CLI on the host as described above.
+2. Point an HTTPS address at port 8787 with a tunnel or reverse proxy. For Cloudflare Tunnel, set the service to `http://127.0.0.1:8787`. Do not put another login page in front of it, because claude.ai cannot pass one.
+3. Start the server and keep it running with launchd, systemd or similar.
+
+```sh
+gchat-mcp serve --url https://chat.example.com
+```
+
+4. In claude.ai, add a custom connector with the address `https://chat.example.com/mcp`.
+5. An approval page opens. Run `gchat-mcp connect` on the host and enter the code it prints. A code works once and for 10 minutes.
+
+Only clients approved this way get a token. Tokens go to claude.ai or to an app on the device you approve from, such as Claude Code. The host stores only their digests. List clients with `gchat-mcp connections` and cut one off at once with `gchat-mcp disconnect ID`. An unused connection ends after 90 days.
+
+Sending, editing and deleting still ask you every time, in the chat. A client that cannot show the question cannot do them. claude.ai chats support it on the web, desktop and phone. The `cli` tool is limited to rooms, messages and drafts. Login, masking, notifications, attachments and other files on the host stay local. Event subscriptions also need the local server.
+
+Anyone with an approved client can read every space your account can read. Check your organization's rules before you host a work account.
 
 ## Subscribe to new messages
 
