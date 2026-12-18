@@ -139,7 +139,7 @@ func TestHostedServer(t *testing.T) {
 
 	ctx := context.Background()
 	asks, choice := 0, "Cancel"
-	s, e := mcp.NewClient(&mcp.Implementation{Name: "claude-ai"}, &mcp.ClientOptions{ElicitationHandler: func(context.Context, *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+	s, e := mcp.NewClient(&mcp.Implementation{Name: "claude-code", Version: "2.1.352"}, &mcp.ClientOptions{ElicitationHandler: func(context.Context, *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 		asks++
 		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"decision": choice}}, nil
 	}}).Connect(ctx, &mcp.StreamableClientTransport{Endpoint: web.URL + "/mcp", HTTPClient: &http.Client{Transport: bearer(access)}}, nil)

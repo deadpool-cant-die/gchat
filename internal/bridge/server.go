@@ -184,7 +184,8 @@ func (p *approvals) send(r *mcp.CallToolRequest, a *app.App, x sendInput) (*mcp.
 	result := &mcp.CallToolResult{}
 	a.Ask = p.ask(r, a, result)
 	// The client prompt shows only the arguments, so attachments still need a full prompt.
-	if d.Attachments == 0 && promptsForSend(r.Session.InitializeParams()) {
+	// A remote client only claims its name, so it always gets the question.
+	if !p.remote && d.Attachments == 0 && promptsForSend(r.Session.InitializeParams()) {
 		a.Ask = func(string, string) bool { return true }
 	} else if p.remote && !canAsk(r) {
 		return nil, app.Delivery{Status: "not_sent", Note: cannotAsk}
