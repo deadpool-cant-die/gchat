@@ -61,7 +61,9 @@ Drafts bind the space and attachment digests. They expire for delivery after 48 
 
 ## MCP and Codex
 
-Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, and `send` with id and hash. The server returns structured results. It offers no login, file selection, reveal or approval tool.
+Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with id and hash, and `cli` with args. The server returns structured results. No tool can approve an action for you.
+
+`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing, deleting, creating a test space and revealing masked values still open the desktop dialog. Other commands run without one, including alias changes, `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
 
 `send` opens the same desktop dialog as the CLI on the computer running gchat-mcp. Nothing is sent until you press Send. A tool call or a chat reply cannot approve it. Do not give an agent desktop control over this dialog. The result is `sent`, `not_sent` or `unknown`. After `unknown`, read the room before trying again. The dialog waits up to 5 minutes, so set the client's tool timeout to at least 330 seconds. In Codex, add `tool_timeout_sec = 330` under `[mcp_servers.gchat]`. If the client cancels the request first, the message is not sent even if you press Send. Some clients time out without cancelling, so check the room if a call times out.
 

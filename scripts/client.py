@@ -37,15 +37,26 @@ try:
     assert init["capabilities"]["resources"]["subscribe"]
     send("notifications/initialized", {}, False)
     tools = send("tools/list", {})["result"]["tools"]
-    assert {tool["name"] for tool in tools} == {"draft", "preview", "read", "send", "spaces"}
+    assert {tool["name"] for tool in tools} == {"cli", "draft", "preview", "read", "send", "spaces"}
     draft = call("draft", target="room", text="hello")["result"]["structuredContent"]
     preview = call("preview", id=draft["id"])["result"]["structuredContent"]
     assert preview == draft and preview["text"] == "hello"
     # A wrong hash must stop before any dialog opens.
     assert call("send", id=draft["id"], hash="0" * 64)["result"]["structuredContent"]["status"] == "not_sent"
-    for name, args in [("send", {}), ("auth", {}), ("draft", {"target": "room", "text": "hello", "file": "unused"}), ("preview", {"id": "../token"})]:
+    for name, args in [("cli", {"args": []}), ("cli", {"args": ["events", "room"]}), ("send", {}), ("auth", {}), ("draft", {"target": "room", "text": "hello", "file": "unused"}), ("preview", {"id": "../token"})]:
         answer = call(name, **args)
         assert "error" in answer or answer["result"]["isError"]
+    if not os.getenv("GCHAT_TEST_PEER"):
+        def cli(*args):
+            return call("cli", args=args)["result"]["structuredContent"]
+
+        listed = cli("target", "list")
+        assert listed["exitCode"] == 0 and "spaces/A" in listed["stdout"]
+        added = cli("draft", "room", "--text", "$(id) 'quoted'", "--no-footer")
+        assert json.loads(cli("show", added["stdout"].strip())["stdout"])["text"] == "$(id) 'quoted'"
+        assert "dry-run" in cli("send", added["stdout"].strip())["stdout"]
+        assert cli("send", draft["id"], "--hash", "0" * 64, "--go")["exitCode"] == 1
+        assert cli("no-such-command")["exitCode"] == 2
     resources = send("resources/list", {})["result"]["resources"]
     resource = {"uri": resources[0]["uri"]}
     assert resource["uri"] == "gchat://events/spaces/A"

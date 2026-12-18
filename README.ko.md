@@ -61,7 +61,9 @@ gchat send "$id"
 
 ## MCP와 Codex
 
-CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id), `send`(id·hash)입니다. 구조화된 결과를 반환합니다. 로그인·파일 선택·원문 공개·승인 도구는 없습니다.
+CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id), `send`(id·hash), `cli`(args)입니다. 구조화된 결과를 반환합니다. 대신 승인해 주는 도구는 없습니다.
+
+`cli`는 모든 gchat 명령을 실행합니다. 예: `{"args": ["target", "list"]}`. 발송, 수정, 삭제, 시험 공간 생성, 가린 값 보기는 그대로 확인 창을 거칩니다. 별칭 변경, `allow remove`, `pause clear`, `watch on`, 첨부 저장, 브라우저를 여는 `auth` 같은 나머지 명령은 확인 창 없이 실행됩니다. `--remember`로 저장한 가림 예외는 `cli` 조회에 적용되고 `read` 도구에는 적용되지 않습니다. 여기서 `events`는 `--once`가 필요합니다.
 
 `send`는 gchat-mcp가 실행 중인 컴퓨터에 CLI와 같은 확인 창을 띄웁니다. 직접 Send를 눌러야 전송됩니다. 도구 호출이나 채팅 답변으로는 승인할 수 없습니다. 에이전트에게 확인 창 조작을 맡기지 마세요. 결과는 `sent`, `not_sent`, `unknown` 중 하나입니다. `unknown`이면 대화를 먼저 확인하세요. 확인 창은 최대 5분 기다리므로 클라이언트의 도구 제한 시간을 330초 이상으로 잡으세요. Codex는 `[mcp_servers.gchat]`에 `tool_timeout_sec = 330`을 적습니다. 클라이언트가 먼저 요청을 취소하면 Send를 눌러도 보내지 않습니다. 취소를 알리지 않고 시간 초과로 끝내는 클라이언트도 있으니, 시간 초과가 나면 대화를 확인하세요.
 
