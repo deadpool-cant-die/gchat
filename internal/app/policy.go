@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -40,7 +41,11 @@ func (a *App) confirm(action, target, body string, files []Object) {
 	for _, f := range files {
 		msg += fmt.Sprintf("\nFile: %q (%v bytes) SHA-256 %s", f["path"], f["size"], f["sha256"])
 	}
-	if len(msg) > 12000 || !a.Run.Confirm(action, msg) {
+	ask := a.Ask
+	if ask == nil {
+		ask = a.Run.Confirm
+	}
+	if len(msg) > 12000 || !ask(action, msg) {
 		die("No interactive confirmation. Operation blocked")
 	}
 }
@@ -124,7 +129,7 @@ func (a *App) settings(x Args) {
 	}
 }
 
-func (a *App) change(x Args) {
+func (a *App) change(x Args, out io.Writer) {
 	id, text := x.pos(0), x.val("text")
 	if x.Cmd == "edit" {
 		block(text)
@@ -154,9 +159,9 @@ func (a *App) change(x Args) {
 	}
 	old := a.masked(str(m, "text"))
 	if x.Cmd == "edit" {
-		fmt.Printf("--- 지금\n%s\n--- 바꿀 내용\n%s\n---\n", old, text)
+		fmt.Fprintf(out, "--- 지금\n%s\n--- 바꿀 내용\n%s\n---\n", old, text)
 		if !x.has("go") {
-			fmt.Println("dry-run: 바꾸지 않았음. 실제 수정은 --go")
+			fmt.Fprintln(out, "dry-run: 바꾸지 않았음. 실제 수정은 --go")
 			return
 		}
 		a.confirm("Edit", id, text, nil)
@@ -165,11 +170,11 @@ func (a *App) change(x Args) {
 			die("대상 변경")
 		}
 		a.Client.API("PATCH", id, Object{"text": text}, Query{"updateMask": "text"})
-		fmt.Println("수정함:", id)
+		fmt.Fprintln(out, "수정함:", id)
 	} else {
-		fmt.Printf("--- 지울 메시지\n%s\n---\n", old)
+		fmt.Fprintf(out, "--- 지울 메시지\n%s\n---\n", old)
 		if !x.has("go") {
-			fmt.Println("dry-run: 지우지 않았음. 실제 삭제는 --go")
+			fmt.Fprintln(out, "dry-run: 지우지 않았음. 실제 삭제는 --go")
 			return
 		}
 		a.confirm("Delete", id, old, nil)
@@ -181,6 +186,6 @@ func (a *App) change(x Args) {
 		store.Must(os.MkdirAll(dir, 0700))
 		store.Save(dir+"/"+strings.ReplaceAll(id, "/", "_")+".json", Object{"message": m})
 		a.Client.API("DELETE", id, nil, nil)
-		fmt.Printf("삭제함: %s (백업 %s)\n", id, dir)
+		fmt.Fprintf(out, "삭제함: %s (백업 %s)\n", id, dir)
 	}
 }

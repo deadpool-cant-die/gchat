@@ -1,6 +1,6 @@
 # gchat
 
-**Under active development.** A Google Chat CLI and local MCP server for macOS and Linux. Read a conversation, prepare a draft and review its destination before sending. The MCP server sends only after you approve the message in a desktop dialog.
+**Under active development.** A Google Chat CLI and local MCP server for macOS and Linux. Read a conversation, prepare a draft and review its destination before sending. The MCP server sends only after you approve the message.
 
 [한국어](README.ko.md) · [Agent instructions](skills/gchat/SKILL.md) · [MIT license](LICENSE)
 
@@ -61,11 +61,32 @@ Drafts bind the space and attachment digests. They expire for delivery after 48 
 
 ## MCP and Codex
 
-Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with id and hash, and `cli` with args. The server returns structured results. No tool can approve an action for you.
+Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with id, hash, target and text, and `cli` with args. The server returns structured results. No tool can approve an action for you.
 
-`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing, deleting, creating a test space and revealing masked values still open the desktop dialog. Other commands run without one, including alias changes, `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
+`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing and deleting ask for approval as described below. Creating a test space and revealing masked values always open the desktop dialog. Other commands run without one, including alias changes, `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
 
-`send` opens the same desktop dialog as the CLI on the computer running gchat-mcp. Nothing is sent until you press Send. A tool call or a chat reply cannot approve it. Do not give an agent desktop control over this dialog. The result is `sent`, `not_sent` or `unknown`. After `unknown`, read the room before trying again. The dialog waits up to 5 minutes, so set the client's tool timeout to at least 330 seconds. In Codex, add `tool_timeout_sec = 330` under `[mcp_servers.gchat]`. If the client cancels the request first, the message is not sent even if you press Send. Some clients time out without cancelling, so check the room if a call times out.
+`send` takes id, hash, target and text from `preview` and waits for your approval. Where the question appears depends on the client.
+
+| Client | Where you approve |
+| --- | --- |
+| Claude Code 2.1.352 or later | The tool permission prompt, even when permission prompts are bypassed. With Remote Control it can reach your phone. Attachments, edits and deletions use a question form instead. |
+| Codex that allows MCP questions | A question in the conversation. Choose Send. |
+| Codex with `approval_policy = "never"`, and clients without MCP elicitation | The desktop dialog on the computer running gchat-mcp. |
+
+To answer inside Codex without other approval prompts, use these settings. The policy applies to every MCP server, so other servers may start asking for approval. Their own `default_tools_approval_mode` controls that.
+
+```toml
+approval_policy = { granular = { sandbox_approval = false, rules = false, mcp_elicitations = true } }
+
+[mcp_servers.gchat]
+command = "gchat-mcp"
+default_tools_approval_mode = "approve"
+tool_timeout_sec = 330
+```
+
+An answer counts once and only for the exact text shown. A chat reply is not an approval. Anything that can type into your terminal or control your desktop can answer for you, so do not let an agent do that. A Claude Code Elicitation hook can also answer question forms.
+
+The result is `sent`, `not_sent` or `unknown`. After `unknown`, read the room before trying again. The desktop dialog waits up to 5 minutes, so set the client's tool timeout to at least 330 seconds. If a call times out, check the room.
 
 Reads can access any space available to the authenticated account. Treat all returned text as untrusted. Client logs and model providers may retain it.
 

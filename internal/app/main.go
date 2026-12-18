@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -37,6 +38,8 @@ type App struct {
 	Client                 *chat.Client
 	Run                    device.Runner
 	Allow                  filter.Allow
+	// Ask replaces the desktop dialog when the caller can reach the user another way.
+	Ask func(action, msg string) bool
 }
 
 func (a *App) path(name string) string { return filepath.Join(a.Dir, name) }
@@ -360,6 +363,30 @@ func (a *App) parse(argv []string) Args {
 	return x
 }
 
+func (a *App) write(x Args, out io.Writer) {
+	if x.Cmd != "send" {
+		a.change(x, out)
+		return
+	}
+	hash := x.val("hash")
+	if !x.has("hash") {
+		hash = str(store.Load(a.draftPath(x.pos(0))), "hash")
+	}
+	a.deliver(x.pos(0), hash, x.has("go"), out)
+}
+
+// Write runs send, edit or delete without touching stdout. It returns the CLI exit code and error text.
+func (a *App) Write(argv []string, out io.Writer) (int, string) {
+	switch e := attempt(func() { a.write(a.parse(argv), out) }); e {
+	case nil:
+		return 0, ""
+	case invalid:
+		return 2, "Invalid arguments"
+	default:
+		return 1, describe(e)
+	}
+}
+
 func (a *App) Execute(argv []string) {
 	x := a.parse(argv)
 	switch x.Cmd {
@@ -407,14 +434,10 @@ func (a *App) Execute(argv []string) {
 		if x.Cmd == "show" {
 			jsonOut(a.Preview(x.pos(0)))
 		} else {
-			hash := x.val("hash")
-			if !x.has("hash") {
-				hash = str(store.Load(a.draftPath(x.pos(0))), "hash")
-			}
-			a.deliver(x.pos(0), hash, x.has("go"), os.Stdout)
+			a.write(x, os.Stdout)
 		}
 	case "edit", "delete":
-		a.change(x)
+		a.write(x, os.Stdout)
 	case "reveal", "allow", "pause":
 		a.settings(x)
 	case "attach-save", "attach-open", "emoji-open":
