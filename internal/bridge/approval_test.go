@@ -5,7 +5,9 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"path"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +19,11 @@ import (
 
 type countPosts struct{ n int }
 
-func (c *countPosts) RoundTrip(*http.Request) (*http.Response, error) {
+func (c *countPosts) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Method == "GET" {
+		body := `{"name":"` + strings.TrimPrefix(r.URL.Path, "/v1/") + `","displayName":"Real ` + path.Base(r.URL.Path) + `","spaceType":"SPACE","text":"old words","sender":{"name":"users/me"}}`
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+	}
 	c.n++
 	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader([]byte(`{"name":"spaces/A/messages/sent"}`)))}, nil
 }
@@ -109,7 +115,7 @@ func TestApprovalRoutes(t *testing.T) {
 			if c.tamper {
 				text = "harmless"
 			}
-			call := &mcp.CallToolParams{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "target": d.Target, "text": text}}
+			call := &mcp.CallToolParams{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "room": "Real A", "space": d.Space, "target": d.Target, "text": text}}
 			if c.viaCLI {
 				call = &mcp.CallToolParams{Name: "cli", Arguments: map[string]any{"args": []string{"send", d.ID, "--go"}}}
 			}

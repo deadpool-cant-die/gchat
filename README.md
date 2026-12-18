@@ -57,15 +57,15 @@ The last command previews the message. To deliver, run `gchat send "$id" --go` y
 | Media | `attach-save MESSAGE_ID --i 0`, `attach-open MESSAGE_ID`, `emoji-open ID`, `emoji-dict --days 7` |
 | Masking | `reveal MESSAGE_ID --hit 0` requires confirmation. `--remember` requires another confirmation. Manage CLI exceptions with `allow list`, `allow remove ID`, `allow clear`. |
 
-Drafts bind the space and attachment digests. They expire for delivery after 48 hours. If a send has an uncertain outcome, inspect the conversation before creating another draft. A delete saves a local backup.
+Drafts bind the space and attachment digests. They expire for delivery after 48 hours. If a send has an uncertain outcome, inspect the conversation before creating another draft. Edits and deletions save a local backup.
 
 ## MCP and Codex
 
-Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with id, hash, target and text, and `cli` with args. The server returns structured results. No tool can approve an action for you.
+Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with the fields that preview returns, and `cli` with args. The server returns structured results. No tool can approve an action for you.
 
-`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing and deleting ask for approval as described below. Creating a test space and revealing masked values always open the desktop dialog. Other commands run without one, including alias changes, `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
+`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing and deleting ask for approval as described below. Creating a test space and revealing masked values always open the desktop dialog. `target add`, `target remove` and `attach-save --dir` also ask first. Other commands run without approval, including `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
 
-`send` takes id, hash, target and text from `preview` and waits for your approval. Where the question appears depends on the client.
+`send` takes id, hash, room, space, target and text from `preview` and waits for your approval. Where the question appears depends on the client.
 
 | Client | Where you approve |
 | --- | --- |
@@ -84,7 +84,7 @@ default_tools_approval_mode = "approve"
 tool_timeout_sec = 330
 ```
 
-An answer counts once and only for the exact text shown. A chat reply is not an approval. Anything that can type into your terminal or control your desktop can answer for you, so do not let an agent do that. A Claude Code Elicitation hook can also answer question forms.
+The question shows the alias, the room name from Google and the space ID. Check the room name, because an alias can point to any room. An answer counts once and only for the exact text shown. A chat reply is not an approval. Anything that can type into your terminal or control your desktop can answer for you, so do not let an agent do that. A Claude Code Elicitation hook can also answer question forms.
 
 The result is `sent`, `not_sent` or `unknown`. After `unknown`, read the room before trying again. The desktop dialog waits up to 5 minutes, so set the client's tool timeout to at least 330 seconds. If a call times out, check the room.
 
@@ -107,7 +107,7 @@ gchat-mcp serve --url https://chat.example.com
 
 Only clients approved this way get a token. Tokens go to claude.ai or to an app on the device you approve from, such as Claude Code. The host stores only their digests. List clients with `gchat-mcp connections` and cut one off at once with `gchat-mcp disconnect ID`. An unused connection ends after 90 days.
 
-Sending, editing and deleting still ask you every time, in the chat. A client that cannot show the question cannot do them. claude.ai chats support it on the web, desktop and phone. The `cli` tool is limited to rooms, messages and drafts. Login, masking, notifications, attachments and other files on the host stay local. Event subscriptions also need the local server.
+Sending, editing and deleting still ask you every time, in the chat. A client that cannot show the question cannot do them. claude.ai chats support it on the web, desktop and phone. The `cli` tool is limited to rooms, messages and drafts. Masking exceptions saved on the host do not apply. Login, masking, notifications, attachments and other files on the host stay local. Event subscriptions also need the local server.
 
 Anyone with an approved client can read every space your account can read. Check your organization's rules before you host a work account.
 

@@ -264,6 +264,36 @@ func (a *App) messages(sp, after, before string, limit int, all bool) []Object {
 
 func (a *App) allSpaces() []Object { return a.pages("spaces", "spaces", Query{"pageSize": "1000"}, 0) }
 
+func (a *App) spaceName(s Object, me func() string) string {
+	if name := str(s, "displayName"); name != "" && s["spaceType"] != "DIRECT_MESSAGE" {
+		return name
+	}
+	self, peers := me(), []string{}
+	for _, p := range a.members(str(s, "name")) {
+		if p["name"] != self {
+			fallback := "?"
+			if p["type"] == "BOT" {
+				fallback = "앱"
+			}
+			peers = append(peers, first(str(p, "displayName"), fallback))
+		}
+	}
+	return first(strings.Join(peers, ", "), "나")
+}
+
+// RoomName asks Google for the current name. Local aliases can point anywhere, so approvals show this too.
+func (a *App) RoomName(space string) string {
+	name := ""
+	if spaceID.MatchString(space) {
+		attempt(func() { name = cut(a.masked(a.spaceName(a.get(space, nil), a.me)), 100) })
+	}
+	return first(name, "name unavailable")
+}
+
+func (a *App) label(alias, space string) string {
+	return alias + " → " + a.RoomName(space) + " (" + space + ")"
+}
+
 func (a *App) Spaces() []Object {
 	me, names := a.me(), store.Load(a.path("names.json"))
 	t, keys := a.registry()
@@ -277,20 +307,7 @@ func (a *App) Spaces() []Object {
 		sp := str(s, "name")
 		typ := str(s, "spaceType")
 		typ = first(Query{"DIRECT_MESSAGE": "DM", "GROUP_CHAT": "GROUP"}[typ], typ)
-		name := str(s, "displayName")
-		if typ == "DM" || name == "" {
-			peers := []string{}
-			for _, p := range a.members(sp) {
-				if p["name"] != me {
-					fallback := "?"
-					if p["type"] == "BOT" {
-						fallback = "앱"
-					}
-					peers = append(peers, first(str(p, "displayName"), fallback))
-				}
-			}
-			name = first(strings.Join(peers, ", "), "나")
-		}
+		name := a.spaceName(s, func() string { return me })
 		alias := reg[sp]
 		rooms[i] = Object{"space": sp, "alias": nullable(a.masked(alias)), "type": typ, "name": a.masked(first(str(names, sp), str(names, alias), name)), "active": first(str(s, "lastActiveTime"), str(s, "createTime"))}
 	}))

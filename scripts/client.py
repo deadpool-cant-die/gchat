@@ -42,7 +42,7 @@ try:
     preview = call("preview", id=draft["id"])["result"]["structuredContent"]
     assert preview == draft and preview["text"] == "hello"
     # A wrong hash must stop before any dialog opens.
-    assert call("send", id=draft["id"], hash="0" * 64, target=draft["target"], text=draft["text"])["result"]["structuredContent"]["status"] == "not_sent"
+    assert call("send", id=draft["id"], hash="0" * 64, room=draft["room"], space=draft["space"], target=draft["target"], text=draft["text"])["result"]["structuredContent"]["status"] == "not_sent"
     for name, args in [("cli", {"args": []}), ("cli", {"args": ["events", "room"]}), ("send", {}), ("auth", {}), ("draft", {"target": "room", "text": "hello", "file": "unused"}), ("preview", {"id": "../token"})]:
         answer = call(name, **args)
         assert "error" in answer or answer["result"]["isError"]
@@ -62,7 +62,7 @@ try:
     assert resource["uri"] == "gchat://events/spaces/A"
     assert "result" in send("resources/subscribe", resource)
     if os.getenv("GCHAT_TEST_PEER"):
-        sent = call("send", id=draft["id"], hash=draft["hash"], target=draft["target"], text=draft["text"])["result"]["structuredContent"]
+        sent = call("send", id=draft["id"], hash=draft["hash"], room=draft["room"], space=draft["space"], target=draft["target"], text=draft["text"])["result"]["structuredContent"]
         assert sent == {"status": "sent", "message": "spaces/A/messages/sent"}
         notification = json.loads(peer.stdout.readline())
         assert notification["method"] == "notifications/resources/updated"

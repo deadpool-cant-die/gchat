@@ -32,6 +32,7 @@ type Preview struct {
 	Hash        string `json:"hash"`
 	Status      string `json:"status"`
 	Attachments int    `json:"attachments"`
+	Room        string `json:"room,omitempty"`
 }
 
 func draftHash(d Object) string {
@@ -42,7 +43,7 @@ func (a *App) view(d Object) Preview {
 	if d["hash"] != draftHash(d) {
 		die("Invalid draft hash")
 	}
-	return Preview{str(d, "id"), a.masked(str(d, "target")), str(d, "space"), a.masked(str(d, "text")), str(d, "hash"), str(d, "status"), len(list(d, "attach"))}
+	return Preview{str(d, "id"), a.masked(str(d, "target")), str(d, "space"), a.masked(str(d, "text")), str(d, "hash"), str(d, "status"), len(list(d, "attach")), ""}
 }
 
 func (a *App) draftPath(id string) string {
@@ -310,7 +311,7 @@ func (a *App) deliver(id, hash string, confirmed bool, out io.Writer) {
 		defer store.Lock(a.path("auto.lock"), false)()
 		a.checkAuto(alias, sp)
 	}
-	a.confirm("Send", alias+" "+sp, text, files)
+	a.confirm("Send", a.label(alias, sp), text, files)
 	check := func() {
 		if c := a.Client.Context; c != nil && c.Err() != nil {
 			die("Request cancelled before sending")

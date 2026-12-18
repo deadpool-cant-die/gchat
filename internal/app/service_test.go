@@ -26,6 +26,16 @@ func (f transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: code, Body: io.NopCloser(bytes.NewReader(store.Encode(body))), Header: http.Header{}}, nil
 }
 
+// named answers the room name lookup that approvals make, and passes on everything else.
+func named(f transport) transport {
+	return func(r *http.Request) (int, Object) {
+		if r.Method == "GET" && (r.URL.Path == "/v1/spaces/A" || r.URL.Path == "/v1/spaces/B") {
+			return 200, Object{"displayName": "Real room"}
+		}
+		return f(r)
+	}
+}
+
 func fixture(t *testing.T) *App {
 	t.Helper()
 	home := t.TempDir()
@@ -36,7 +46,7 @@ func fixture(t *testing.T) *App {
 	}
 	a := New(home, "")
 	a.Run = func(time.Duration, string, string, ...string) device.Result { return device.Result{Code: -1} }
-	a.Client.Transport = transport(func(*http.Request) (int, Object) { t.Error("unexpected request"); return 500, Object{} })
+	a.Client.Transport = named(func(*http.Request) (int, Object) { t.Error("unexpected request"); return 500, Object{} })
 	store.Save(a.Client.Token, Object{"access_token": t.Name(), "expires_at": now() + 3600, "id_token": "." + base64.RawURLEncoding.EncodeToString(store.Encode(Object{"sub": "self"})) + "."})
 	store.Save(a.path("targets.json"), Object{"room": "spaces/A"})
 	return a
@@ -110,7 +120,7 @@ func TestConfirmedSendAndUnknownOutcome(t *testing.T) {
 		a.Run = approve
 		d := a.CreateDraft(DraftInput{Target: "room", Text: "hello"})
 		calls := 0
-		a.Client.Transport = transport(func(r *http.Request) (int, Object) {
+		a.Client.Transport = named(func(r *http.Request) (int, Object) {
 			calls++
 			if r.Method != "POST" || r.URL.Path != "/v1/spaces/A/messages" {
 				t.Fatal("destination")
@@ -148,7 +158,7 @@ func TestSendOutcomes(t *testing.T) {
 				a.Run = c.run
 			}
 			calls := 0
-			a.Client.Transport = transport(func(*http.Request) (int, Object) {
+			a.Client.Transport = named(func(*http.Request) (int, Object) {
 				calls++
 				return c.code, Object{"name": "spaces/A/messages/one"}
 			})
@@ -426,5 +436,17 @@ func TestLaunchSchedule(t *testing.T) {
 	a.watch("off")
 	if a.state()["watch"] != false {
 		t.Fatal("watch on")
+	}
+}
+
+func TestRemoteIgnoresMaskingExceptions(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("GCHAT_CONFIG_DIR", filepath.Join(home, "profile"))
+	if New(home, "").Allow == "" {
+		t.Fatal("local exceptions missing")
+	}
+	t.Setenv("GCHAT_REMOTE", "1")
+	if New(home, "").Allow != "" {
+		t.Fatal("exceptions apply remotely")
 	}
 }

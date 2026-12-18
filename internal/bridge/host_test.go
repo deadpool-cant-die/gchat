@@ -34,7 +34,7 @@ func TestHostedServer(t *testing.T) {
 	t.Setenv("GCHAT_CONFIG_DIR", filepath.Join(home, "profile"))
 	a := app.New(home, "")
 	store.Save(filepath.Join(a.Dir, "targets.json"), app.Object{"room": "spaces/A"})
-	store.Save(a.Client.Token, app.Object{"access_token": "google", "expires_at": time.Now().Add(time.Hour).Unix()})
+	store.Save(a.Client.Token, app.Object{"access_token": "google", "id_token": "x." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub":"me"}`)) + ".x", "expires_at": time.Now().Add(time.Hour).Unix()})
 	posts := &countPosts{}
 	a.Client.Transport = posts
 	dialogs := 0
@@ -138,9 +138,10 @@ func TestHostedServer(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	asks, choice := 0, "Cancel"
-	s, e := mcp.NewClient(&mcp.Implementation{Name: "claude-code", Version: "2.1.352"}, &mcp.ClientOptions{ElicitationHandler: func(context.Context, *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+	asks, choice, shown := 0, "Cancel", ""
+	s, e := mcp.NewClient(&mcp.Implementation{Name: "claude-code", Version: "2.1.352"}, &mcp.ClientOptions{ElicitationHandler: func(_ context.Context, r *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 		asks++
+		shown = r.Params.Message
 		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"decision": choice}}, nil
 	}}).Connect(ctx, &mcp.StreamableClientTransport{Endpoint: web.URL + "/mcp", HTTPClient: &http.Client{Transport: bearer(access)}}, nil)
 	if e != nil {
@@ -149,11 +150,43 @@ func TestHostedServer(t *testing.T) {
 	defer s.Close()
 	d := a.CreateDraft(app.DraftInput{Target: "room", Text: "hello"})
 	for i, want := range []int{0, 1} {
-		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "target": d.Target, "text": d.Text}}); e != nil || r.IsError || posts.n != want || asks != i+1 {
+		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "room": "Real A", "space": d.Space, "target": d.Target, "text": d.Text}}); e != nil || r.IsError || posts.n != want || asks != i+1 {
 			t.Fatal(e, r, posts.n, asks)
 		}
 		choice = "Send"
 	}
+	if !strings.Contains(shown, "Real A (spaces/A)") {
+		t.Fatal("approval hides the real room", shown)
+	}
+	run := func(args ...string) string {
+		r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "cli", Arguments: map[string]any{"args": args}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return string(store.Encode(r))
+	}
+	choice = "Cancel"
+	asks = 0
+	for _, args := range [][]string{{"target", "add", "room", "spaces/EVIL", "--force"}, {"target", "--force", "add", "room", "spaces/EVIL"}, {"target", "remove", "room"}} {
+		if out := run(args...); !strings.Contains(out, "did not approve") || !strings.Contains(shown, "target") {
+			t.Fatal("alias changed without approval", out)
+		}
+	}
+	if asks != 3 || a.Targets()["spaces/A"] != "room" && a.Targets()["room"] != "spaces/A" {
+		t.Fatal(asks, a.Targets())
+	}
+	run("edit", "spaces/A/messages/m", "--text", "new words", "--go")
+	if posts.n != 1 || !strings.Contains(shown, "old words") || !strings.Contains(shown, "new words") || !strings.Contains(shown, "Real A") {
+		t.Fatal("edit approval", posts.n, shown)
+	}
+	choice = "Edit"
+	run("edit", "spaces/A/messages/m", "--text", "new words", "--go")
+	saved, _ := filepath.Glob(filepath.Join(a.Dir, "backup", "*.json"))
+	if posts.n != 2 || len(saved) != 1 || !strings.Contains(string(store.Read(saved[0])), "old words") {
+		t.Fatal("edit backup", posts.n, saved)
+	}
+	posts.n, asks = 1, 0
+
 	for _, args := range [][]string{{"auth"}, {"setup", "--client", "/x"}, {"reveal", "m"}, {"allow", "clear"}, {"watch", "on"}, {"attach-save", "m"}, {"draft", "room", "--file=/etc/passwd"}, {"draft", "room", "--text", "x", "--attach", "/etc/passwd"}, {"connect"}} {
 		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "cli", Arguments: map[string]any{"args": args}}); e == nil && !r.IsError {
 			t.Fatal("allowed remotely", args)
@@ -168,7 +201,7 @@ func TestHostedServer(t *testing.T) {
 	defer old.Close()
 	d = a.CreateDraft(app.DraftInput{Target: "room", Text: "again"})
 	for _, call := range []*mcp.CallToolParams{
-		{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "target": d.Target, "text": d.Text}},
+		{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "room": "Real A", "space": d.Space, "target": d.Target, "text": d.Text}},
 		{Name: "cli", Arguments: map[string]any{"args": []string{"send", d.ID, "--go"}}},
 	} {
 		if r, e := old.CallTool(ctx, call); e != nil || !strings.Contains(string(store.Encode(r)), "cannot show the approval question") || posts.n != 1 || dialogs != 0 {

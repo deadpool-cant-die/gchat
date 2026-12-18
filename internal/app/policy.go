@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/justn-hyeok/gchat/internal/filter"
 	"github.com/justn-hyeok/gchat/internal/store"
@@ -36,8 +37,11 @@ func block(text string) {
 	}
 }
 
-func (a *App) confirm(action, target, body string, files []Object) {
+func (a *App) confirm(action, target, body string, files []Object, old ...string) {
 	msg := fmt.Sprintf("%s %q\nRequested by %q\nMessage: %q", action, target, a.Run.Caller(), body)
+	for _, s := range old {
+		msg += fmt.Sprintf("\nCurrent text: %q", cut(s, 1000))
+	}
 	for _, f := range files {
 		msg += fmt.Sprintf("\nFile: %q (%v bytes) SHA-256 %s", f["path"], f["size"], f["sha256"])
 	}
@@ -158,33 +162,38 @@ func (a *App) change(x Args, out io.Writer) {
 		die("우리가 보낸 메시지만 수정·삭제할 수 있음")
 	}
 	old := a.masked(str(m, "text"))
+	backup := func(suffix string) string {
+		dir := a.path("backup")
+		store.Must(os.MkdirAll(dir, 0700))
+		store.Save(dir+"/"+strings.ReplaceAll(id, "/", "_")+suffix+".json", Object{"message": m})
+		return dir
+	}
 	if x.Cmd == "edit" {
 		fmt.Fprintf(out, "--- 지금\n%s\n--- 바꿀 내용\n%s\n---\n", old, text)
 		if !x.has("go") {
 			fmt.Fprintln(out, "dry-run: 바꾸지 않았음. 실제 수정은 --go")
 			return
 		}
-		a.confirm("Edit", id, text, nil)
+		a.confirm("Edit", a.label(alias, sp)+" "+id, text, nil, old)
 		defer store.Lock(a.path("targets.json.lock"), false)()
 		if a.room(alias) != sp {
 			die("대상 변경")
 		}
+		dir := backup("-" + time.Now().Format("20060102-150405.000"))
 		a.Client.API("PATCH", id, Object{"text": text}, Query{"updateMask": "text"})
-		fmt.Fprintln(out, "수정함:", id)
+		fmt.Fprintf(out, "수정함: %s (백업 %s)\n", id, dir)
 	} else {
 		fmt.Fprintf(out, "--- 지울 메시지\n%s\n---\n", old)
 		if !x.has("go") {
 			fmt.Fprintln(out, "dry-run: 지우지 않았음. 실제 삭제는 --go")
 			return
 		}
-		a.confirm("Delete", id, old, nil)
+		a.confirm("Delete", a.label(alias, sp)+" "+id, old, nil)
 		defer store.Lock(a.path("targets.json.lock"), false)()
 		if a.room(alias) != sp {
 			die("대상 변경")
 		}
-		dir := a.path("backup")
-		store.Must(os.MkdirAll(dir, 0700))
-		store.Save(dir+"/"+strings.ReplaceAll(id, "/", "_")+".json", Object{"message": m})
+		dir := backup("")
 		a.Client.API("DELETE", id, nil, nil)
 		fmt.Fprintf(out, "삭제함: %s (백업 %s)\n", id, dir)
 	}

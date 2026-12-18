@@ -60,7 +60,9 @@ func New(home, exe string) *App {
 	if a.Client.Secret == a.Client.Token {
 		die("Separate OAuth client and session paths required")
 	}
-	a.Allow = filter.Allow(a.path("allow"))
+	if os.Getenv("GCHAT_REMOTE") != "1" { // Saved masking exceptions stay on this computer.
+		a.Allow = filter.Allow(a.path("allow"))
+	}
 	a.Drafts = path("DRAFTS_DIR", "drafts")
 	a.Download = path("DOWNLOAD_DIR", "~/Downloads")
 	a.Footer = get("FOOTER")

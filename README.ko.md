@@ -57,15 +57,15 @@ gchat send "$id"
 | 파일 | `attach-save MESSAGE_ID --i 0`, `attach-open MESSAGE_ID`, `emoji-open ID`, `emoji-dict --days 7` |
 | 가림 | `reveal MESSAGE_ID --hit 0`은 확인 후 원문 출력. `--remember`는 추가 확인 후 CLI 예외 등록. `allow list`, `allow remove ID`, `allow clear`로 관리 |
 
-초안에 공간과 첨부 해시를 묶어 두며 48시간 뒤에는 보낼 수 없습니다. 발송 결과가 불분명하면 대화를 먼저 확인하세요. 삭제할 때는 로컬 백업을 남깁니다.
+초안에 공간과 첨부 해시를 묶어 두며 48시간 뒤에는 보낼 수 없습니다. 발송 결과가 불분명하면 대화를 먼저 확인하세요. 수정하거나 삭제할 때는 로컬 백업을 남깁니다.
 
 ## MCP와 Codex
 
-CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id), `send`(id·hash·target·text), `cli`(args)입니다. 구조화된 결과를 반환합니다. 대신 승인해 주는 도구는 없습니다.
+CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id), `send`(`preview`가 돌려준 값), `cli`(args)입니다. 구조화된 결과를 반환합니다. 대신 승인해 주는 도구는 없습니다.
 
-`cli`는 모든 gchat 명령을 실행합니다. 예: `{"args": ["target", "list"]}`. 발송, 수정, 삭제는 아래 설명대로 승인을 묻습니다. 시험 공간 생성과 가린 값 보기는 항상 확인 창을 띄웁니다. 별칭 변경, `allow remove`, `pause clear`, `watch on`, 첨부 저장, 브라우저를 여는 `auth` 같은 나머지 명령은 확인 창 없이 실행됩니다. `--remember`로 저장한 가림 예외는 `cli` 조회에 적용되고 `read` 도구에는 적용되지 않습니다. 여기서 `events`는 `--once`가 필요합니다.
+`cli`는 모든 gchat 명령을 실행합니다. 예: `{"args": ["target", "list"]}`. 발송, 수정, 삭제는 아래 설명대로 승인을 묻습니다. `target add`, `target remove`, `attach-save --dir`도 먼저 묻습니다. 시험 공간 생성과 가린 값 보기는 항상 확인 창을 띄웁니다. `allow remove`, `pause clear`, `watch on`, 첨부 저장, 브라우저를 여는 `auth` 같은 나머지 명령은 확인 창 없이 실행됩니다. `--remember`로 저장한 가림 예외는 `cli` 조회에 적용되고 `read` 도구에는 적용되지 않습니다. 여기서 `events`는 `--once`가 필요합니다.
 
-`send`는 `preview`가 돌려준 id, hash, target, text를 받아 승인을 기다립니다. 묻는 곳은 클라이언트마다 다릅니다.
+`send`는 `preview`가 돌려준 id, hash, room, space, target, text를 받아 승인을 기다립니다. 묻는 곳은 클라이언트마다 다릅니다.
 
 | 클라이언트 | 승인하는 곳 |
 | --- | --- |
@@ -84,7 +84,7 @@ default_tools_approval_mode = "approve"
 tool_timeout_sec = 330
 ```
 
-답변은 화면에 보여 준 내용에만 한 번 유효합니다. 채팅 답변은 승인이 아닙니다. 터미널에 입력하거나 화면을 조작할 수 있는 프로그램은 대신 답할 수 있으니 에이전트에게 맡기지 마세요. Claude Code의 Elicitation 훅도 질문 화면에 대신 답할 수 있습니다.
+질문에는 별칭, Google에 등록된 방 이름, 공간 ID가 나옵니다. 별칭은 다른 방을 가리킬 수 있으니 방 이름을 확인하세요. 답변은 화면에 보여 준 내용에만 한 번 유효합니다. 채팅 답변은 승인이 아닙니다. 터미널에 입력하거나 화면을 조작할 수 있는 프로그램은 대신 답할 수 있으니 에이전트에게 맡기지 마세요. Claude Code의 Elicitation 훅도 질문 화면에 대신 답할 수 있습니다.
 
 결과는 `sent`, `not_sent`, `unknown` 중 하나입니다. `unknown`이면 대화를 먼저 확인하세요. 확인 창은 최대 5분 기다리므로 도구 제한 시간을 330초 이상으로 잡으세요. 시간 초과가 나면 대화를 확인하세요.
 
@@ -107,7 +107,7 @@ gchat-mcp serve --url https://chat.example.com
 
 이렇게 승인한 클라이언트만 토큰을 받습니다. 토큰은 claude.ai 또는 승인하는 기기의 앱(예: Claude Code)으로만 전달됩니다. 서버에는 토큰의 해시만 저장합니다. `gchat-mcp connections`로 목록을 보고 `gchat-mcp disconnect ID`로 바로 끊습니다. 90일 동안 쓰지 않은 연결은 끝납니다.
 
-발송, 수정, 삭제는 매번 승인을 묻습니다. 질문은 채팅 화면에 뜹니다. 질문을 띄우지 못하는 클라이언트에서는 할 수 없습니다. claude.ai 채팅은 웹, 데스크톱, 폰에서 지원합니다. `cli` 도구로는 공간, 메시지, 초안만 다룰 수 있습니다. 로그인, 가림 설정, 알림, 첨부, 컴퓨터의 다른 파일은 원격에서 쓸 수 없습니다. 새 메시지 구독도 로컬 서버에서만 됩니다.
+발송, 수정, 삭제는 매번 승인을 묻습니다. 질문은 채팅 화면에 뜹니다. 질문을 띄우지 못하는 클라이언트에서는 할 수 없습니다. claude.ai 채팅은 웹, 데스크톱, 폰에서 지원합니다. `cli` 도구로는 공간, 메시지, 초안만 다룰 수 있습니다. 컴퓨터에 저장한 가림 예외는 적용되지 않습니다. 로그인, 가림 설정, 알림, 첨부, 컴퓨터의 다른 파일은 원격에서 쓸 수 없습니다. 새 메시지 구독도 로컬 서버에서만 됩니다.
 
 승인된 클라이언트를 쓰는 사람은 내 계정이 볼 수 있는 모든 공간을 읽을 수 있습니다. 업무 계정이면 호스팅하기 전에 조직 규정을 확인하세요.
 
