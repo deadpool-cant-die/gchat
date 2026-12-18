@@ -31,3 +31,14 @@ func TestLocalException(t *testing.T) {
 		t.Fatal("unscoped exception")
 	}
 }
+
+func TestUncheckableTextIsMaskedWhole(t *testing.T) {
+	text := "password: hunter2" + strings.Repeat("\n", 30000)
+	out, hits := Allow("").Redact(text)
+	if strings.Contains(out, "hunter2") || !strings.HasPrefix(out, Prefix) || len(hits) == 0 {
+		t.Fatalf("%.80q %d", out, len(hits))
+	}
+	if out := PII(strings.Repeat("1.", 30000) + "@"); out != "(가림)" {
+		t.Fatalf("%.80q", out)
+	}
+}

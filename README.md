@@ -63,7 +63,7 @@ Drafts bind the space and attachment digests. They expire for delivery after 48 
 
 Run `codex mcp add gchat -- gchat-mcp` after CLI setup. Other clients can launch `gchat-mcp` over stdio without arguments. Use the same profile as the CLI. The tools are `spaces`, `read` with target and optional limit, since or before, `draft` with target and text, `preview` with id, `send` with the fields that preview returns, and `cli` with args. The server returns structured results. No tool can approve an action for you.
 
-`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing and deleting ask for approval as described below. Creating a test space and revealing masked values always open the desktop dialog. `target add`, `target remove` and `attach-save --dir` also ask first. Other commands run without approval, including `allow remove`, `pause clear`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
+`cli` runs any gchat command, for example `{"args": ["target", "list"]}`. Sending, editing and deleting ask for approval as described below. Creating a test space and revealing masked values always open the desktop dialog. `target add`, `target remove`, `pause clear` and `attach-save --dir` also ask first. Other commands run without approval, including `allow remove`, `watch on`, attachment downloads and `auth`, which opens a browser. Masking exceptions you saved with `--remember` apply to `cli` reads but not to the `read` tool. `events` needs `--once` here.
 
 `send` takes id, hash, room, space, target and text from `preview` and waits for your approval. Where the question appears depends on the client.
 
@@ -105,7 +105,7 @@ gchat-mcp serve --url https://chat.example.com
 4. In claude.ai, add a custom connector with the address `https://chat.example.com/mcp`.
 5. An approval page opens. Run `gchat-mcp connect` on the host and enter the code it prints. A code works once and for 10 minutes.
 
-Only clients approved this way get a token. Tokens go to claude.ai or to an app on the device you approve from, such as Claude Code. The host stores only their digests. List clients with `gchat-mcp connections` and cut one off at once with `gchat-mcp disconnect ID`. An unused connection ends after 90 days.
+Enter a code only on a page you opened yourself. Only clients approved this way get a token. Tokens go to claude.ai or to an app on the device you approve from, such as Claude Code. The host stores only their digests. List clients with `gchat-mcp connections` and cut one off at once with `gchat-mcp disconnect ID`. An unused connection ends after 90 days.
 
 Sending, editing and deleting still ask you every time, in the chat. A client that cannot show the question cannot do them. claude.ai chats support it on the web, desktop and phone. The `cli` tool is limited to rooms, messages and drafts. Masking exceptions saved on the host do not apply. Login, masking, notifications, attachments and other files on the host stay local. Event subscriptions also need the local server.
 
@@ -137,7 +137,7 @@ The default profile is ~/.config/gchat-public. Set GCHAT_CONFIG_DIR to a separat
 
 ## Limits and removal
 
-Masking is heuristic. Check attachments manually, especially images and archives. Trusted local files, drafts, backups and credentials are stored unencrypted. Never paste private content into public logs. There is no background sender.
+Masking is heuristic. Text that takes too long to check is hidden completely. Check attachments manually, especially images and archives. Trusted local files, drafts, backups and credentials are stored unencrypted. Never paste private content into public logs. There is no background sender.
 
 Stop watch before removing the executable. Run `codex mcp remove gchat` if registered. Use `brew uninstall gchat` or remove only the two installed binaries. Revoke the OAuth grant in your Google account and delete the selected profile only after preserving drafts and backups you need.
 

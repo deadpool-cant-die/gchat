@@ -228,6 +228,7 @@ var page = template.Must(template.New("").Parse(`<!doctype html><html lang="en">
 <style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui;max-width:26rem;margin:12vh auto;padding:0 1rem}input,button{font:inherit;box-sizing:border-box;width:100%;padding:.7rem;margin-top:.6rem}</style>
 <h1>Connect gchat</h1>
 {{if .App}}<p><b>{{.App}}</b> will be able to read your Google Chat and prepare messages. Sending still asks you each time.</p>
+<p>Continue only if you started this connection yourself just now.</p>
 <p>Run <code>gchat-mcp connect</code> on the computer that hosts gchat, then enter the code.</p>
 <form method="post" action="/authorize">{{range $k, $v := .Fields}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
 <label>Connection code<input name="connect_code" autocomplete="off" autocapitalize="characters" required autofocus></label><button>Connect</button></form>{{end}}

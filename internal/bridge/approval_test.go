@@ -20,6 +20,9 @@ import (
 type countPosts struct{ n int }
 
 func (c *countPosts) RoundTrip(r *http.Request) (*http.Response, error) {
+	if path.Base(r.URL.Path) == "NONAME" {
+		return &http.Response{StatusCode: 500, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+	}
 	if r.Method == "GET" {
 		body := `{"name":"` + strings.TrimPrefix(r.URL.Path, "/v1/") + `","displayName":"Real ` + path.Base(r.URL.Path) + `","spaceType":"SPACE","text":"old words","sender":{"name":"users/me"}}`
 		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
@@ -134,7 +137,7 @@ func TestApprovalRoutes(t *testing.T) {
 }
 
 func TestApprovalIsSingleUseAndExact(t *testing.T) {
-	p := &approvals{pending: map[string]question{"one": {shown: "Send\nhello"}}}
+	p := &approvals{pending: map[string]question{"one": {shown: "Send\nhello", at: time.Now()}}}
 	answer := func(key string) bool {
 		s, c := mcp.NewServer(&mcp.Implementation{Name: "s"}, nil), mcp.NewClient(&mcp.Implementation{Name: "c"}, &mcp.ClientOptions{
 			ElicitationHandler: func(context.Context, *mcp.ElicitRequest) (*mcp.ElicitResult, error) { return nil, nil },
@@ -157,8 +160,12 @@ func TestApprovalIsSingleUseAndExact(t *testing.T) {
 	if answer("unknown") || !answer("one") || answer("one") {
 		t.Fatal("unknown or repeated answer accepted")
 	}
-	p.pending["two"] = question{shown: "Send\nother text"}
+	p.pending["two"] = question{shown: "Send\nother text", at: time.Now()}
 	if answer("two") {
 		t.Fatal("answer for other text accepted")
+	}
+	p.pending["three"] = question{shown: "Send\nhello", at: time.Now().Add(-answerTime - time.Second)}
+	if answer("three") {
+		t.Fatal("old answer accepted")
 	}
 }

@@ -467,11 +467,23 @@ func TestRoomNameFallsBackToSavedName(t *testing.T) {
 		}
 		return 200, Object{"name": "spaces/A", "spaceType": "DIRECT_MESSAGE"}
 	})
-	if got := a.RoomName("spaces/A"); got != "?" {
+	if got := a.RoomName("spaces/A"); !strings.Contains(got, "unknown") {
 		t.Fatal(got)
 	}
 	store.Save(a.path("names.json"), Object{"spaces/A": "Robin"})
 	if got := a.RoomName("spaces/A"); got != "Robin" {
 		t.Fatal(got)
+	}
+}
+
+func TestOddMessageDoesNotBlockRoom(t *testing.T) {
+	a := fixture(t)
+	at := time.Now().UTC()
+	a.Client.Transport = transport(func(*http.Request) (int, Object) {
+		return 200, Object{"messages": []Object{msg("odd", at, strings.Repeat("\n", 30000)), msg("next", at.Add(time.Second), "hello")}}
+	})
+	batch, next, e := a.Poll(context.Background(), "spaces/A", Cursor{At: at.Add(-time.Minute)})
+	if e != nil || len(batch) != 2 || batch[1].Text != "hello" || !next.At.After(at) {
+		t.Fatal(e, len(batch), next.At)
 	}
 }

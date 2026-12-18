@@ -457,8 +457,6 @@ func Run(args []string) int {
 		store.Must(e)
 		exe, e := os.Executable()
 		store.Must(e)
-		exe, e = filepath.EvalSymlinks(exe)
-		store.Must(e)
 		New(home, exe).Execute(args)
 	})
 	if e == invalid {

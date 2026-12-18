@@ -148,7 +148,14 @@ func gibberish(t string) bool {
 }
 
 // An empty Allow always enforces outbound rules. Never return partial results on timeout.
+// Text that cannot be checked is masked whole, so one odd message cannot block a room.
 func (a Allow) Redact(text string) (out string, hits []Hit) {
+	const unchecked = "검사 시간 초과"
+	defer func() {
+		if recover() != nil {
+			out, hits = Prefix+". 규칙: "+unchecked+")", []Hit{{unchecked, ""}}
+		}
+	}()
 	if text == "" {
 		return "", nil
 	}
@@ -220,7 +227,12 @@ func (a Allow) Redact(text string) (out string, hits []Hit) {
 	return b.String(), hits
 }
 
-func PII(s string) string {
+func PII(s string) (out string) {
+	defer func() {
+		if recover() != nil {
+			out = "(가림)"
+		}
+	}()
 	for _, r := range []*regexp2.Regexp{email, phone} {
 		s = replace(r, s, func(regexp2.Match) string { return "(가림)" })
 	}
@@ -229,6 +241,12 @@ func PII(s string) string {
 
 var humanRequest = rx("(?i)\\b(?:talk|speak|connect|transfer|switch)\\b.{0,32}\\b(?:human|person|agent)\\b")
 
-func CallsHuman(s string) bool {
+// CallsHuman counts text it cannot check as a request, which only pauses assisted replies.
+func CallsHuman(s string) (yes bool) {
+	defer func() {
+		if recover() != nil {
+			yes = true
+		}
+	}()
 	return matches(CALL_HUMAN, strings.Join(strings.Fields(s), "")) || matches(humanRequest, s)
 }

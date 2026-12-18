@@ -200,9 +200,17 @@ func TestHostedServer(t *testing.T) {
 	if posts.n != 2 || len(saved) != 1 || !strings.Contains(string(store.Read(saved[0])), "old words") {
 		t.Fatal("edit backup", posts.n, saved)
 	}
+	choice, asks = "Cancel", 0
+	if out := run("pause", "clear", "room"); !strings.Contains(out, "did not approve") || asks != 1 {
+		t.Fatal("pause cleared without approval", out)
+	}
+	store.Write(filepath.Join(a.Dir, "names.json"), []byte("{broken")) // Read when Google gives no name.
+	if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "cli", Arguments: map[string]any{"args": []string{"target", "add", "x", "spaces/NONAME"}}}); e == nil && !r.IsError {
+		t.Fatal("broken file ignored", r)
+	}
 	posts.n, asks = 1, 0
 
-	for _, args := range [][]string{{"auth"}, {"setup", "--client", "/x"}, {"reveal", "m"}, {"allow", "clear"}, {"watch", "on"}, {"attach-save", "m"}, {"draft", "room", "--file=/etc/passwd"}, {"draft", "room", "--text", "x", "--attach", "/etc/passwd"}, {"connect"}} {
+	for _, args := range [][]string{{"auth"}, {"setup", "--client", "/x"}, {"reveal", "m"}, {"allow", "clear"}, {"watch", "on"}, {"events", "room", "--once"}, {"attach-save", "m"}, {"draft", "room", "--file=/etc/passwd"}, {"draft", "room", "--text", "x", "--attach", "/etc/passwd"}, {"connect"}} {
 		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "cli", Arguments: map[string]any{"args": args}}); e == nil && !r.IsError {
 			t.Fatal("allowed remotely", args)
 		}

@@ -63,7 +63,7 @@ gchat send "$id"
 
 CLI 인증 후 `codex mcp add gchat -- gchat-mcp`를 실행합니다. 다른 클라이언트는 같은 프로필에서 인자 없이 gchat-mcp를 stdio로 실행합니다. 도구는 `spaces`, `read`(target, 선택 사항 limit·since·before), `draft`(target·text), `preview`(id), `send`(`preview`가 돌려준 값), `cli`(args)입니다. 구조화된 결과를 반환합니다. 대신 승인해 주는 도구는 없습니다.
 
-`cli`는 모든 gchat 명령을 실행합니다. 예: `{"args": ["target", "list"]}`. 발송, 수정, 삭제는 아래 설명대로 승인을 묻습니다. `target add`, `target remove`, `attach-save --dir`도 먼저 묻습니다. 시험 공간 생성과 가린 값 보기는 항상 확인 창을 띄웁니다. `allow remove`, `pause clear`, `watch on`, 첨부 저장, 브라우저를 여는 `auth` 같은 나머지 명령은 확인 창 없이 실행됩니다. `--remember`로 저장한 가림 예외는 `cli` 조회에 적용되고 `read` 도구에는 적용되지 않습니다. 여기서 `events`는 `--once`가 필요합니다.
+`cli`는 모든 gchat 명령을 실행합니다. 예: `{"args": ["target", "list"]}`. 발송, 수정, 삭제는 아래 설명대로 승인을 묻습니다. `target add`, `target remove`, `pause clear`, `attach-save --dir`도 먼저 묻습니다. 시험 공간 생성과 가린 값 보기는 항상 확인 창을 띄웁니다. `allow remove`, `watch on`, 첨부 저장, 브라우저를 여는 `auth` 같은 나머지 명령은 확인 창 없이 실행됩니다. `--remember`로 저장한 가림 예외는 `cli` 조회에 적용되고 `read` 도구에는 적용되지 않습니다. 여기서 `events`는 `--once`가 필요합니다.
 
 `send`는 `preview`가 돌려준 id, hash, room, space, target, text를 받아 승인을 기다립니다. 묻는 곳은 클라이언트마다 다릅니다.
 
@@ -105,7 +105,7 @@ gchat-mcp serve --url https://chat.example.com
 4. claude.ai에서 사용자 지정 커넥터를 추가하고 주소에 `https://chat.example.com/mcp`를 넣습니다.
 5. 승인 페이지가 열리면 호스팅하는 컴퓨터에서 `gchat-mcp connect`를 실행하고 나온 코드를 입력합니다. 코드는 10분 안에 한 번만 쓸 수 있습니다.
 
-이렇게 승인한 클라이언트만 토큰을 받습니다. 토큰은 claude.ai 또는 승인하는 기기의 앱(예: Claude Code)으로만 전달됩니다. 서버에는 토큰의 해시만 저장합니다. `gchat-mcp connections`로 목록을 보고 `gchat-mcp disconnect ID`로 바로 끊습니다. 90일 동안 쓰지 않은 연결은 끝납니다.
+코드는 직접 연 페이지에만 입력하세요. 이렇게 승인한 클라이언트만 토큰을 받습니다. 토큰은 claude.ai 또는 승인하는 기기의 앱(예: Claude Code)으로만 전달됩니다. 서버에는 토큰의 해시만 저장합니다. `gchat-mcp connections`로 목록을 보고 `gchat-mcp disconnect ID`로 바로 끊습니다. 90일 동안 쓰지 않은 연결은 끝납니다.
 
 발송, 수정, 삭제는 매번 승인을 묻습니다. 질문은 채팅 화면에 뜹니다. 질문을 띄우지 못하는 클라이언트에서는 할 수 없습니다. claude.ai 채팅은 웹, 데스크톱, 폰에서 지원합니다. `cli` 도구로는 공간, 메시지, 초안만 다룰 수 있습니다. 컴퓨터에 저장한 가림 예외는 적용되지 않습니다. 로그인, 가림 설정, 알림, 첨부, 컴퓨터의 다른 파일은 원격에서 쓸 수 없습니다. 새 메시지 구독도 로컬 서버에서만 됩니다.
 
@@ -137,7 +137,7 @@ Chat 메시지 API를 로컬에서 주기적으로 읽습니다. 클라우드 �
 
 ## 한계와 제거
 
-가림은 완벽하지 않습니다. 특히 첨부 이미지와 압축 파일을 직접 확인하세요. 인증 파일, 초안, 백업은 디스크에 암호화 없이 저장됩니다. 자동으로 보내는 백그라운드 작업은 없습니다.
+가림은 완벽하지 않습니다. 검사에 너무 오래 걸리는 글은 통째로 가립니다. 특히 첨부 이미지와 압축 파일을 직접 확인하세요. 인증 파일, 초안, 백업은 디스크에 암호화 없이 저장됩니다. 자동으로 보내는 백그라운드 작업은 없습니다.
 
 먼저 감시를 끄고 Codex에 등록했다면 `codex mcp remove gchat`을 실행합니다. `brew uninstall gchat` 또는 설치한 실행 파일 두 개만 제거합니다. Google 계정에서 앱 권한을 철회하고 필요한 초안과 백업을 보관한 뒤 해당 프로필을 삭제합니다.
 

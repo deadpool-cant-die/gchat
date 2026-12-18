@@ -290,7 +290,10 @@ func (a *App) RoomName(space string) string {
 	if strings.Trim(name, "?, ") == "" { // Google left out the other person.
 		name = first(a.masked(str(store.Load(a.path("names.json")), space)), name)
 	}
-	return first(name, "name unavailable")
+	if strings.Trim(name, "?, ") == "" {
+		return "name unknown, check the space ID"
+	}
+	return name
 }
 
 func (a *App) label(alias, space string) string {
