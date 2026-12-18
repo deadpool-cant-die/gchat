@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/deadpool-cant-die/gchat/internal/app"
-	"github.com/deadpool-cant-die/gchat/internal/bridge"
+	"github.com/justn-hyeok/gchat/internal/app"
+	"github.com/justn-hyeok/gchat/internal/bridge"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

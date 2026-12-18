@@ -13,8 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/deadpool-cant-die/gchat/internal/store"
 	"github.com/dlclark/regexp2"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 const Prefix = "(필터링에 걸렸어요"

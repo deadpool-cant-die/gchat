@@ -8,7 +8,7 @@ tag = sys.argv[1]
 
 print(f"""class Gchat < Formula
   desc "Google Chat CLI and MCP server"
-  homepage "https://github.com/deadpool-cant-die/gchat"
+  homepage "https://github.com/justn-hyeok/gchat"
   version "{tag[1:]}"
   license "MIT"
 """)
@@ -18,7 +18,7 @@ for system, os in (("macos", "darwin"), ("linux", "linux")):
         name = f"gchat_{tag}_{os}_{arch}.tar.gz"
         digest = hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
         print(f'''    on_{cpu} do
-      url "https://github.com/deadpool-cant-die/gchat/releases/download/{tag}/{name}"
+      url "https://github.com/justn-hyeok/gchat/releases/download/{tag}/{name}"
       sha256 "{digest}"
     end''')
     print("  end\n")

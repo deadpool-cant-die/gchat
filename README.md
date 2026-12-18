@@ -11,11 +11,11 @@ From a checkout with Go 1.26 or later, run `go install ./cmd/...`. Add `$(go env
 After the v0.1.0 release, Homebrew can use this repository directly. The formula builds from the version tag.
 
 ```sh
-brew tap deadpool-cant-die/gchat https://github.com/deadpool-cant-die/gchat.git
-brew install deadpool-cant-die/gchat/gchat
+brew tap justn-hyeok/gchat https://github.com/justn-hyeok/gchat.git
+brew install justn-hyeok/gchat/gchat
 ```
 
-Or download the matching archive and checksums.txt from [Releases](https://github.com/deadpool-cant-die/gchat/releases). Pick darwin or linux and amd64 or arm64. Compare `shasum -a 256 gchat_v0.1.0_linux_amd64.tar.gz` for your file with the matching line. Extract into an empty directory and put both executables on PATH. The generated gchat.rb contains the binary URLs and digests for Homebrew versions that accept local formulas.
+Or download the matching archive and checksums.txt from [Releases](https://github.com/justn-hyeok/gchat/releases). Pick darwin or linux and amd64 or arm64. Compare `shasum -a 256 gchat_v0.1.0_linux_amd64.tar.gz` for your file with the matching line. Extract into an empty directory and put both executables on PATH. The generated gchat.rb contains the binary URLs and digests for Homebrew versions that accept local formulas.
 
 ## Connect Google Chat
 

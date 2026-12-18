@@ -1,4 +1,4 @@
-module github.com/deadpool-cant-die/gchat
+module github.com/justn-hyeok/gchat
 
 go 1.26.0
 

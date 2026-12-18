@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/filter"
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/filter"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 func (a *App) registry() (Object, []string) { return store.Ordered(a.path("targets.json")) }

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/deadpool-cant-die/gchat/internal/filter"
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/filter"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 func (a *App) footer(alias string) string {

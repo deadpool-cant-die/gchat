@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/app"
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/app"
+	"github.com/justn-hyeok/gchat/internal/store"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

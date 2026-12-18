@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/app"
+	"github.com/justn-hyeok/gchat/internal/app"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

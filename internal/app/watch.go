@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/device"
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/device"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 func (a *App) watch(action string) {

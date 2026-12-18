@@ -11,11 +11,11 @@ Go 1.26 이상에서 저장소를 내려받고 `go install ./cmd/...`을 실행�
 v0.1.0 공개 후에는 이 저장소를 Homebrew에 등록해 태그 소스에서 설치할 수 있습니다.
 
 ```sh
-brew tap deadpool-cant-die/gchat https://github.com/deadpool-cant-die/gchat.git
-brew install deadpool-cant-die/gchat/gchat
+brew tap justn-hyeok/gchat https://github.com/justn-hyeok/gchat.git
+brew install justn-hyeok/gchat/gchat
 ```
 
-또는 [Releases](https://github.com/deadpool-cant-die/gchat/releases)에서 운영체제와 CPU에 맞는 압축 파일과 checksums.txt를 받습니다. `shasum -a 256 파일명` 결과를 대조한 뒤 빈 폴더에 풀고 두 실행 파일을 PATH에 둡니다. 배포용 gchat.rb에는 네 종류의 다운로드 주소와 해시가 들어 있습니다.
+또는 [Releases](https://github.com/justn-hyeok/gchat/releases)에서 운영체제와 CPU에 맞는 압축 파일과 checksums.txt를 받습니다. `shasum -a 256 파일명` 결과를 대조한 뒤 빈 폴더에 풀고 두 실행 파일을 PATH에 둡니다. 배포용 gchat.rb에는 네 종류의 다운로드 주소와 해시가 들어 있습니다.
 
 ## Google Chat 연결
 

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 type oauthMock struct{ t *testing.T }

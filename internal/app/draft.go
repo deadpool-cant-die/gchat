@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/deadpool-cant-die/gchat/internal/filter"
-	"github.com/deadpool-cant-die/gchat/internal/store"
+	"github.com/justn-hyeok/gchat/internal/filter"
+	"github.com/justn-hyeok/gchat/internal/store"
 )
 
 var draftID = regexp.MustCompile(`^\d{8}-\d{6}(-\d+)?$`)

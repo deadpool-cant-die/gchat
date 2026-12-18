@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/deadpool-cant-die/gchat/internal/filter"
+	"github.com/justn-hyeok/gchat/internal/filter"
 )
 
 type Event struct {
