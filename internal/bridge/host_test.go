@@ -148,6 +148,9 @@ func TestHostedServer(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer s.Close()
+	if s.InitializeResult().Instructions != instructions {
+		t.Fatal("instructions missing")
+	}
 	d := a.CreateDraft(app.DraftInput{Target: "room", Text: "hello"})
 	for i, want := range []int{0, 1} {
 		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "send", Arguments: map[string]any{"id": d.ID, "hash": d.Hash, "room": "Real A", "space": d.Space, "target": d.Target, "text": d.Text}}); e != nil || r.IsError || posts.n != want || asks != i+1 {

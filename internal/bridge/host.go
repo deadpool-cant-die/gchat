@@ -308,7 +308,7 @@ func registryOf(a *app.App) connections {
 // Handler serves MCP over HTTP at base/mcp to clients the owner approved.
 func Handler(a *app.App, base string) http.Handler {
 	h := &host{base: base, conns: registryOf(a), grants: map[string]grant{}}
-	s := mcp.NewServer(&mcp.Implementation{Name: "gchat", Version: app.Version}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "gchat", Version: app.Version}, &mcp.ServerOptions{Instructions: instructions})
 	addTools(s, a, true)
 	// Stateless is what lets clients use the protocol version that can ask the user for approval.
 	// Every MCP request carries a token, so the localhost host name check would only break reverse proxies.

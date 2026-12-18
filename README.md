@@ -109,6 +109,8 @@ Only clients approved this way get a token. Tokens go to claude.ai or to an app 
 
 Sending, editing and deleting still ask you every time, in the chat. A client that cannot show the question cannot do them. claude.ai chats support it on the web, desktop and phone. The `cli` tool is limited to rooms, messages and drafts. Masking exceptions saved on the host do not apply. Login, masking, notifications, attachments and other files on the host stay local. Event subscriptions also need the local server.
 
+A message can try to trick the model into copying what it reads into another connector. This server tells the model not to, but it cannot enforce that. Keep write tools of other connectors on "Needs approval", and turn off connectors you do not need in the chat.
+
 Anyone with an approved client can read every space your account can read. Check your organization's rules before you host a work account.
 
 ## Subscribe to new messages
