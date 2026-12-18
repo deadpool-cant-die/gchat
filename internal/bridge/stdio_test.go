@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/justn-hyeok/gchat/internal/app"
+	"github.com/justn-hyeok/gchat/internal/device"
 	"github.com/justn-hyeok/gchat/internal/store"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -19,6 +20,9 @@ import (
 type fakeChat struct{}
 
 func (fakeChat) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Method == "POST" && r.URL.Path == "/v1/spaces/A/messages" {
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader(store.Encode(app.Object{"name": "spaces/A/messages/sent"})))}, nil
+	}
 	if r.Method != "GET" || r.URL.Path != "/v1/spaces/A/messages" {
 		return nil, io.ErrUnexpectedEOF
 	}
@@ -34,6 +38,7 @@ func TestStdioPeer(t *testing.T) {
 	a := app.New(os.Getenv("HOME"), "")
 	store.Save(a.Client.Token, app.Object{"access_token": t.Name(), "expires_at": time.Now().Add(time.Hour).Unix()})
 	a.Client.Transport = fakeChat{}
+	a.Run = func(time.Duration, string, string, ...string) device.Result { return device.Result{Out: "Send"} }
 	if Run(context.Background(), a, &mcp.StdioTransport{}) != nil {
 		os.Exit(1)
 	}

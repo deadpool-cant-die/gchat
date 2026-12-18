@@ -407,7 +407,11 @@ func (a *App) Execute(argv []string) {
 		if x.Cmd == "show" {
 			jsonOut(a.Preview(x.pos(0)))
 		} else {
-			a.send(x)
+			hash := x.val("hash")
+			if !x.has("hash") {
+				hash = str(store.Load(a.draftPath(x.pos(0))), "hash")
+			}
+			a.deliver(x.pos(0), hash, x.has("go"), os.Stdout)
 		}
 	case "edit", "delete":
 		a.change(x)

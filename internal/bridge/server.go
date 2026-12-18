@@ -25,6 +25,10 @@ type draftInput struct {
 type previewInput struct {
 	ID string `json:"id"`
 }
+type sendInput struct {
+	ID   string `json:"id"`
+	Hash string `json:"hash"`
+}
 type rows struct {
 	Items []app.Object `json:"items"`
 }
@@ -139,10 +143,11 @@ func Run(ctx context.Context, a *app.App, t mcp.Transport) error {
 		}
 		return rows{a.Read(x.Target, x.Since, x.Before, x.Limit)}
 	})
-	tool(s, a, "draft", "Save a local text draft for a registered alias. Cannot send.", func(a *app.App, x draftInput) app.Preview {
+	tool(s, a, "draft", "Save a local text draft for a registered alias. Does not send it.", func(a *app.App, x draftInput) app.Preview {
 		return a.CreateDraft(app.DraftInput{Target: x.Target, Text: x.Text})
 	})
 	tool(s, a, "preview", "Inspect a local draft by ID without file paths", func(a *app.App, x previewInput) app.Preview { return a.Preview(x.ID) })
+	tool(s, a, "send", "Ask the user to approve one previewed draft in a desktop dialog, then send it. Pass the id and hash from preview. Waits up to 5 minutes. Only the user may operate the dialog. Retry only when the user asks.", func(a *app.App, x sendInput) app.Delivery { return a.Send(x.ID, x.Hash) })
 	for _, space := range a.Targets() {
 		uri := "gchat://events/" + space
 		if feeds[uri] != nil {

@@ -239,8 +239,27 @@ func comma(n int) string {
 	return s
 }
 
-func (a *App) send(x Args) {
-	id := x.pos(0)
+type Delivery struct {
+	Status  string `json:"status" jsonschema:"sent, not_sent, or unknown"`
+	Message string `json:"message,omitempty"`
+	Note    string `json:"note,omitempty"`
+}
+
+// Send delivers a reviewed draft after the desktop dialog and reports an outcome instead of failing,
+// so a caller never mistakes an uncertain delivery for one that is safe to retry.
+func (a *App) Send(id, hash string) Delivery {
+	failure := attempt(func() { a.deliver(id, hash, true, io.Discard) })
+	d := store.Load(a.draftPath(id))
+	switch d["status"] {
+	case "sent":
+		return Delivery{Status: "sent", Message: str(d, "message")}
+	case "sending":
+		return Delivery{Status: "unknown", Note: "The message may have been delivered. Read the room and ask the user. Do not send or draft it again."}
+	}
+	return Delivery{Status: "not_sent", Note: describe(failure)}
+}
+
+func (a *App) deliver(id, hash string, confirmed bool, out io.Writer) {
 	p := a.draftPath(id)
 	unlock := store.Lock(p+".lock", true)
 	if unlock == nil {
@@ -267,7 +286,7 @@ func (a *App) send(x Args) {
 		die("48시간 넘은 초안 — 다시 draft 해서 사용자에게 보여 준 뒤 승인받기")
 	}
 	h := draftHash(d)
-	if d["hash"] != h || x.has("hash") && x.val("hash") != h {
+	if d["hash"] != h || hash != h {
 		die("초안 내용이 승인 해시와 다름(draft/show 뒤 바뀜) — 다시 draft·show 하고 승인받기")
 	}
 	block(text)
@@ -279,12 +298,12 @@ func (a *App) send(x Args) {
 	for _, f := range files {
 		a.verified(f)
 	}
-	fmt.Printf("Target %q (%s)\n%s\n", alias, sp, text)
+	fmt.Fprintf(out, "Target %q (%s)\n%s\n", alias, sp, text)
 	for _, f := range files {
-		fmt.Printf("첨부: %s (%s바이트) — 사진·파일 속 비밀정보는 직접 확인\n", f["name"], comma(int(number(f, "size"))))
+		fmt.Fprintf(out, "첨부: %s (%s바이트) — 사진·파일 속 비밀정보는 직접 확인\n", f["name"], comma(int(number(f, "size"))))
 	}
-	if !x.has("go") {
-		fmt.Println("dry-run: 보내지 않았음. 실제 전송은 --go")
+	if !confirmed {
+		fmt.Fprintln(out, "dry-run: 보내지 않았음. 실제 전송은 --go")
 		return
 	}
 	if d["auto"] == true {
@@ -293,6 +312,9 @@ func (a *App) send(x Args) {
 	}
 	a.confirm("Send", alias+" "+sp, text, files)
 	check := func() {
+		if c := a.Client.Context; c != nil && c.Err() != nil {
+			die("Request cancelled before sending")
+		}
 		if d["auto"] == true && a.state()["autopause:"+sp] != nil {
 			die("Assisted replies paused")
 		}
@@ -345,5 +367,5 @@ func (a *App) send(x Args) {
 
 	d["sent_at"] = time.Now().Format("2006-01-02T15:04:05.000000")
 	store.Save(p, d)
-	fmt.Println("보냄:", result["name"])
+	fmt.Fprintln(out, "보냄:", result["name"])
 }

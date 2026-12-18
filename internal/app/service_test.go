@@ -130,6 +130,52 @@ func TestConfirmedSendAndUnknownOutcome(t *testing.T) {
 	}
 }
 
+func TestSendOutcomes(t *testing.T) {
+	for _, c := range []struct {
+		name, hash, want string
+		code, calls      int
+		run              device.Runner
+	}{
+		{"approved", "", "sent", 200, 1, approve},
+		{"declined", "", "not_sent", 200, 0, nil},
+		{"wrong hash", "0", "not_sent", 200, 0, approve},
+		{"rejected", "", "not_sent", 403, 1, approve},
+		{"uncertain", "", "unknown", 503, 1, approve},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			a := fixture(t)
+			if c.run != nil {
+				a.Run = c.run
+			}
+			calls := 0
+			a.Client.Transport = transport(func(*http.Request) (int, Object) {
+				calls++
+				return c.code, Object{"name": "spaces/A/messages/one"}
+			})
+			d := a.CreateDraft(DraftInput{Target: "room", Text: "hello"})
+			if got := a.Send(d.ID, first(c.hash, d.Hash)); got.Status != c.want || calls != c.calls {
+				t.Fatalf("%+v after %d calls", got, calls)
+			}
+			if c.want != "not_sent" && (a.Send(d.ID, d.Hash).Status != c.want || calls != c.calls) {
+				t.Fatal("second send changed the outcome")
+			}
+		})
+	}
+}
+
+func TestSendCancelledDuringDialog(t *testing.T) {
+	a := fixture(t)
+	d := a.CreateDraft(DraftInput{Target: "room", Text: "hello"})
+	ctx, cancel := context.WithCancel(context.Background())
+	a.Run = func(d time.Duration, in, cmd string, args ...string) device.Result {
+		cancel()
+		return approve(d, in, cmd, args...)
+	}
+	if got := a.Scoped(ctx).Send(d.ID, d.Hash); got.Status != "not_sent" {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestAttachmentMutation(t *testing.T) {
 	a := fixture(t)
 	p := filepath.Join(a.Home, "sample.txt")
