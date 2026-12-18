@@ -25,7 +25,7 @@ import (
 type Object = store.Object
 type Query = map[string]string
 
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 type Config struct {
 	Login, Domain, SelfRoom, Download, Footer, VIPFooter, Warn, Email, Hook string

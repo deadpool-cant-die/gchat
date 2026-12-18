@@ -8,7 +8,7 @@
 
 Go 1.26 이상에서 저장소를 내려받고 `go install ./cmd/...`을 실행합니다. GOBIN을 지정하지 않았다면 `$(go env GOPATH)/bin`을 PATH에 추가합니다. `command -v gchat gchat-mcp`로 경로를 확인하세요. 이미 같은 이름의 프로그램이 있다면 설치 전에 별도 GOBIN을 지정합니다.
 
-v0.1.0 공개 후에는 이 저장소를 Homebrew에 등록해 태그 소스에서 설치할 수 있습니다.
+이 저장소를 Homebrew에 등록하면 최신 버전 태그의 소스에서 설치할 수 있습니다.
 
 ```sh
 brew tap justn-hyeok/gchat https://github.com/justn-hyeok/gchat.git

@@ -1,8 +1,8 @@
 class Gchat < Formula
   desc "Google Chat CLI and MCP server"
   homepage "https://github.com/justn-hyeok/gchat"
-  url "https://github.com/justn-hyeok/gchat.git", tag: "v0.1.0"
-  version "0.1.0"
+  url "https://github.com/justn-hyeok/gchat.git", tag: "v0.1.1"
+  version "0.1.1"
   license "MIT"
 
   depends_on "go" => :build
