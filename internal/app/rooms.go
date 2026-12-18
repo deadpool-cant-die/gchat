@@ -287,6 +287,9 @@ func (a *App) RoomName(space string) string {
 	if spaceID.MatchString(space) {
 		attempt(func() { name = cut(a.masked(a.spaceName(a.get(space, nil), a.me)), 100) })
 	}
+	if strings.Trim(name, "?, ") == "" { // Google left out the other person.
+		name = first(a.masked(str(store.Load(a.path("names.json")), space)), name)
+	}
 	return first(name, "name unavailable")
 }
 

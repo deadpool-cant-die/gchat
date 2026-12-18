@@ -450,3 +450,28 @@ func TestRemoteIgnoresMaskingExceptions(t *testing.T) {
 		t.Fatal("exceptions apply remotely")
 	}
 }
+
+func TestLongKoreanEditCanBeReviewed(t *testing.T) {
+	a := fixture(t)
+	old, text := strings.Repeat("가", 4000), strings.Repeat("나", 4000)
+	a.Ask = func(_, msg string) bool { return strings.Contains(msg, old) && strings.Contains(msg, text) }
+	a.confirm("Edit", "room", text, nil, old)
+	denied(t, func() { a.confirm("Edit", "room", strings.Repeat("가", 12001), nil) })
+}
+
+func TestRoomNameFallsBackToSavedName(t *testing.T) {
+	a := fixture(t)
+	a.Client.Transport = transport(func(r *http.Request) (int, Object) {
+		if strings.HasSuffix(r.URL.Path, "/members") {
+			return 200, Object{"memberships": []Object{{"member": Object{"name": "users/peer", "type": "HUMAN"}}}}
+		}
+		return 200, Object{"name": "spaces/A", "spaceType": "DIRECT_MESSAGE"}
+	})
+	if got := a.RoomName("spaces/A"); got != "?" {
+		t.Fatal(got)
+	}
+	store.Save(a.path("names.json"), Object{"spaces/A": "Robin"})
+	if got := a.RoomName("spaces/A"); got != "Robin" {
+		t.Fatal(got)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/justn-hyeok/gchat/internal/filter"
 	"github.com/justn-hyeok/gchat/internal/store"
@@ -37,10 +38,13 @@ func block(text string) {
 	}
 }
 
+// TooLong reports text that a person cannot check in one question. Two full Chat messages fit.
+func TooLong(s string) bool { return utf8.RuneCountInString(s) > 12000 }
+
 func (a *App) confirm(action, target, body string, files []Object, old ...string) {
 	msg := fmt.Sprintf("%s %q\nRequested by %q\nMessage: %q", action, target, a.Run.Caller(), body)
 	for _, s := range old {
-		msg += fmt.Sprintf("\nCurrent text: %q", cut(s, 1000))
+		msg += fmt.Sprintf("\nCurrent text: %q", s)
 	}
 	for _, f := range files {
 		msg += fmt.Sprintf("\nFile: %q (%v bytes) SHA-256 %s", f["path"], f["size"], f["sha256"])
@@ -49,7 +53,10 @@ func (a *App) confirm(action, target, body string, files []Object, old ...string
 	if ask == nil {
 		ask = a.Run.Confirm
 	}
-	if len(msg) > 12000 || !ask(action, msg) {
+	if TooLong(msg) {
+		die("Too long to review. Operation blocked")
+	}
+	if !ask(action, msg) {
 		die("No interactive confirmation. Operation blocked")
 	}
 }

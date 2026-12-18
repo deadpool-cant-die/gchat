@@ -308,11 +308,15 @@ func addTools(s *mcp.Server, a *app.App, remote bool) {
 				return nil, cliOutput{}, errors.New(cannotAsk)
 			}
 			b := a.Scoped(ctx)
-			msg := fmt.Sprintf("Run on the computer that hosts gchat: gchat %q", x.Args)
+			msg := ""
 			for _, s := range x.Args {
 				if strings.HasPrefix(s, "spaces/") && !strings.Contains(s, "/messages/") {
-					msg += fmt.Sprintf("\nRoom %s is named %q", s, b.RoomName(s))
+					msg += fmt.Sprintf("Room %s is named %q\n", s, b.RoomName(s))
 				}
+			}
+			msg += fmt.Sprintf("Run on the computer that hosts gchat: gchat %q", x.Args)
+			if app.TooLong(msg) {
+				return nil, cliOutput{}, errors.New("Too long to review.")
 			}
 			result := &mcp.CallToolResult{}
 			if !approve.ask(r, b, result)("Run", msg) {

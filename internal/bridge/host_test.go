@@ -6,11 +6,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -171,12 +173,22 @@ func TestHostedServer(t *testing.T) {
 	choice = "Cancel"
 	asks = 0
 	for _, args := range [][]string{{"target", "add", "room", "spaces/EVIL", "--force"}, {"target", "--force", "add", "room", "spaces/EVIL"}, {"target", "remove", "room"}} {
-		if out := run(args...); !strings.Contains(out, "did not approve") || !strings.Contains(shown, "target") {
+		if out := run(args...); !strings.Contains(out, "did not approve") || !strings.Contains(shown, "target") || len(args) > 3 && !strings.HasPrefix(shown, "Room spaces/EVIL is named \"Real EVIL\"") {
 			t.Fatal("alias changed without approval", out)
 		}
 	}
 	if asks != 3 || a.Targets()["spaces/A"] != "room" && a.Targets()["room"] != "spaces/A" {
 		t.Fatal(asks, a.Targets())
+	}
+	if long := append([]string{"target", "add", "x", "spaces/EVIL"}, slices.Repeat([]string{"--force"}, 5000)...); !strings.Contains(run(long...), "Too long") || asks != 3 {
+		t.Fatal("oversized question shown")
+	}
+	for _, wrong := range []map[string]any{{"room": "Friends"}, {"space": "spaces/B"}} {
+		in := map[string]any{"id": d.ID, "hash": d.Hash, "room": "Real A", "space": d.Space, "target": d.Target, "text": d.Text}
+		maps.Copy(in, wrong)
+		if r, e := s.CallTool(ctx, &mcp.CallToolParams{Name: "send", Arguments: in}); e != nil || !strings.Contains(string(store.Encode(r)), "must match preview") || asks != 3 {
+			t.Fatal("wrong room accepted", e, r)
+		}
 	}
 	run("edit", "spaces/A/messages/m", "--text", "new words", "--go")
 	if posts.n != 1 || !strings.Contains(shown, "old words") || !strings.Contains(shown, "new words") || !strings.Contains(shown, "Real A") {
@@ -275,5 +287,22 @@ func TestPublicURL(t *testing.T) {
 		if got, _ := publicURL(in); got != want {
 			t.Fatal(in, got)
 		}
+	}
+}
+
+func TestChildCommands(t *testing.T) {
+	for remote, want := range map[bool]string{true: "1", false: ""} {
+		out, e := cli(context.Background(), "/bin/sh", []string{"-c", "printf %s \"$GCHAT_REMOTE\""}, remote)
+		if e != nil || out.Stdout != want {
+			t.Fatal(remote, out, e)
+		}
+	}
+	for _, args := range [][]string{{"attach-save", "m", "--dir", "/x"}, {"attach-save", "--dir=/x", "m"}, {"target", "--", "add", "a", "spaces/A"}} {
+		if !asksFirst(args) {
+			t.Fatal("runs without asking", args)
+		}
+	}
+	if asksFirst([]string{"target", "list"}) || asksFirst([]string{"attach-save", "m"}) {
+		t.Fatal("asks needlessly")
 	}
 }
